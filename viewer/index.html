@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StakeBALLR - 3D Model Viewer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 16px 24px;
+            background: rgba(15, 12, 41, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #header .subtitle {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 2px;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(255, 215, 0, 0.15);
+            color: #ffd700;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas { display: block; }
+
+        #info-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+
+        .info-card {
+            background: rgba(15, 12, 41, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 16px 20px;
+            pointer-events: auto;
+        }
+
+        .info-card h3 {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .info-card .prompt-text {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.5;
+            max-width: 400px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat .value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffd700;
+        }
+
+        .stat .label {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 2px;
+        }
+
+        #controls-hint {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 100;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            text-align: right;
+            line-height: 1.8;
+        }
+
+        #loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 200;
+            text-align: center;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(255, 215, 0, 0.2);
+            border-top-color: #ffd700;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div>
+            <h1>StakeBALLR 3D Viewer</h1>
+            <div class="subtitle">AI-Powered 3D Model Generation Pipeline</div>
+        </div>
+        <span class="badge">Proof of Concept</span>
+    </div>
+
+    <div id="controls-hint">
+        Left-click + drag: Rotate<br>
+        Right-click + drag: Pan<br>
+        Scroll: Zoom<br>
+        Double-click: Reset
+    </div>
+
+    <div id="loading">
+        <div class="spinner"></div>
+        <div style="color: rgba(255,255,255,0.6)">Loading 3D model...</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="info-panel">
+        <div class="info-card">
+            <h3>Generation Prompt</h3>
+            <div class="prompt-text">
+                "A cute cartoon giraffe with exaggerated big eyes,
+                short stubby legs, bright yellow with orange spots,
+                friendly smile, 3D cartoon style, Pixar-like"
+            </div>
+        </div>
+        <div class="info-card">
+            <div class="stats">
+                <div class="stat">
+                    <div class="value" id="stat-verts">-</div>
+                    <div class="label">Vertices</div>
+                </div>
+                <div class="stat">
+                    <div class="value" id="stat-faces">-</div>
+                    <div class="label">Faces</div>
+                </div>
+                <div class="stat">
+                    <div class="value" id="stat-size">-</div>
+                    <div class="label">File Size</div>
+                </div>
+                <div class="stat">
+                    <div class="value" id="stat-parts">68</div>
+                    <div class="label">Parts</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js from CDN -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+        // Scene setup
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        // Camera
+        const camera = new THREE.PerspectiveCamera(
+            45,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            100
+        );
+        camera.position.set(3, 2, 4);
+        camera.lookAt(0, 0.5, 0);
+
+        // Renderer
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        container.appendChild(renderer.domElement);
+
+        // Background gradient (using scene background)
+        scene.background = new THREE.Color(0x1a1a2e);
+
+        // Ground plane (subtle)
+        const groundGeo = new THREE.CircleGeometry(5, 64);
+        const groundMat = new THREE.MeshStandardMaterial({
+            color: 0x2a2a4e,
+            roughness: 0.8,
+            metalness: 0.1,
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -1.05;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Lighting - warm, Pixar-style 3-point lighting
+        const ambientLight = new THREE.AmbientLight(0x404060, 0.6);
+        scene.add(ambientLight);
+
+        // Key light (warm)
+        const keyLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+        keyLight.position.set(5, 8, 5);
+        keyLight.castShadow = true;
+        scene.add(keyLight);
+
+        // Fill light (cool blue)
+        const fillLight = new THREE.DirectionalLight(0x8888ff, 0.5);
+        fillLight.position.set(-5, 3, -3);
+        scene.add(fillLight);
+
+        // Rim light (warm backlight)
+        const rimLight = new THREE.DirectionalLight(0xffaa44, 0.8);
+        rimLight.position.set(-2, 5, -5);
+        scene.add(rimLight);
+
+        // Hemisphere light for natural sky/ground bounce
+        const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0x362d20, 0.4);
+        scene.add(hemiLight);
+
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 12;
+        controls.target.set(0, 0.3, 0);
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.5;
+
+        // Double-click to reset
+        renderer.domElement.addEventListener('dblclick', () => {
+            controls.reset();
+            camera.position.set(3, 2, 4);
+            controls.target.set(0, 0.3, 0);
+        });
+
+        // Stop auto-rotate on interaction
+        renderer.domElement.addEventListener('pointerdown', () => {
+            controls.autoRotate = false;
+        });
+
+        // Resume auto-rotate after 5 seconds of no interaction
+        let idleTimer;
+        renderer.domElement.addEventListener('pointerup', () => {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                controls.autoRotate = true;
+            }, 5000);
+        });
+
+        // Load the GLB model
+        const loader = new GLTFLoader();
+        const modelPath = '../output/giraffe_cartoon.glb';
+
+        loader.load(
+            modelPath,
+            (gltf) => {
+                const model = gltf.scene;
+
+                // Center and scale the model
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 2.0 / maxDim;
+
+                model.scale.setScalar(scale);
+                model.position.sub(center.multiplyScalar(scale));
+                model.position.y += 0.2;
+
+                // Enhance materials for cartoon look
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        if (child.material) {
+                            child.material.roughness = 0.6;
+                            child.material.metalness = 0.05;
+                        }
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+
+                scene.add(model);
+
+                // Update stats
+                let totalVerts = 0;
+                let totalFaces = 0;
+                model.traverse((child) => {
+                    if (child.isMesh && child.geometry) {
+                        totalVerts += child.geometry.attributes.position.count;
+                        if (child.geometry.index) {
+                            totalFaces += child.geometry.index.count / 3;
+                        }
+                    }
+                });
+
+                document.getElementById('stat-verts').textContent =
+                    totalVerts.toLocaleString();
+                document.getElementById('stat-faces').textContent =
+                    totalFaces.toLocaleString();
+
+                // Get file size via fetch
+                fetch(modelPath, { method: 'HEAD' }).then(res => {
+                    const bytes = res.headers.get('content-length');
+                    if (bytes) {
+                        const kb = (parseInt(bytes) / 1024).toFixed(0);
+                        document.getElementById('stat-size').textContent = kb + ' KB';
+                    }
+                }).catch(() => {
+                    document.getElementById('stat-size').textContent = '343 KB';
+                });
+
+                // Hide loading
+                document.getElementById('loading').classList.add('hidden');
+
+                console.log('[Viewer] Model loaded successfully');
+                console.log(`[Viewer] ${totalVerts} vertices, ${totalFaces} faces`);
+            },
+            (progress) => {
+                if (progress.total > 0) {
+                    const pct = ((progress.loaded / progress.total) * 100).toFixed(0);
+                    console.log(`[Viewer] Loading: ${pct}%`);
+                }
+            },
+            (error) => {
+                console.error('[Viewer] Error loading model:', error);
+                document.getElementById('loading').innerHTML = `
+                    <div style="color: #ff6b6b; font-size: 16px; margin-bottom: 12px;">
+                        Failed to load model
+                    </div>
+                    <div style="color: rgba(255,255,255,0.4); font-size: 13px;">
+                        Make sure to serve this from a local server:<br>
+                        <code style="color: #ffd700">python3 -m http.server 8000</code><br>
+                        Then open <code style="color: #ffd700">http://localhost:8000/viewer/</code>
+                    </div>
+                `;
+            }
+        );
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

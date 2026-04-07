@@ -1,0 +1,19 @@
+# Core dependencies (CPU mode)
+torch>=2.0.0
+numpy>=1.24.0
+Pillow>=9.0.0
+trimesh>=4.0.0
+
+# Shap-E (text-to-3D generation)
+# Install from GitHub: pip install git+https://github.com/openai/shap-e.git
+# Requires CLIP: SETUPTOOLS_USE_DISTUTILS=stdlib pip install git+https://github.com/openai/CLIP.git
+
+# Optional: TRELLIS.2 (best quality, requires GPU with 24GB+ VRAM)
+# pip install git+https://github.com/microsoft/TRELLIS.2.git
+
+# Mesh processing
+scipy>=1.10.0
+scikit-image>=0.20.0
+
+# Jupyter support (for Shap-E notebook utils)
+ipywidgets>=8.0.0
